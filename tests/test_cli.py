@@ -16,7 +16,7 @@ def test_command_is_registered():
 def test_command_runs_chat(tmp_path, monkeypatch):
     calls = []
 
-    async def fake_chat(file, ui, *, base=None, logger=None):
+    async def fake_chat(file, ui, *, base=None, logger=None, layer=False):
         calls.append((file, base))
         return True
 

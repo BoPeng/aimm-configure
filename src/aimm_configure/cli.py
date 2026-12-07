@@ -1,4 +1,4 @@
-"""``aimm configure``: edit the base config, or a tenant's file over it, in a chat."""
+"""``aimm configure``: edit config.toml, or your own file over it (``--config``), in a chat."""
 
 from __future__ import annotations
 
@@ -21,8 +21,9 @@ def configure_command(args: argparse.Namespace) -> int:
     file = args.file.expanduser().resolve() if args.file is not None else base
     logger = setup_logging(args.verbose, None)
     try:
+        layer = file != base
         saved = asyncio.run(
-            chat(file, ConsoleUI(), base=None if file == base else base, logger=logger)
+            chat(file, ConsoleUI(), base=base if layer else None, logger=logger, layer=layer)
         )
     except KeyboardInterrupt:
         return 1
@@ -35,8 +36,8 @@ def add_command(commands: argparse._SubParsersAction) -> None:
         "configure",
         help="edit the configuration in a chat",
         description=(
-            "Edit the base config, or a tenant's file laid over it (--config), in a chat with "
-            "the configured AI, or with a few questions without one. Nothing is written until "
+            "Edit config.toml, or your own file laid over it (--config; config.toml is then "
+            "only read), in a chat with the configured AI, or with a few questions without one. Nothing is written until "
             "you confirm the change."
         ),
     )
@@ -46,7 +47,7 @@ def add_command(commands: argparse._SubParsersAction) -> None:
         dest="file",
         type=Path,
         metavar="FILE",
-        help="the file to edit: a tenant's file over the base config (default: the base config)",
+        help="your own file to edit, over config.toml (default: config.toml itself)",
     )
     sub.add_argument(
         "--base",

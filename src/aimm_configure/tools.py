@@ -140,6 +140,8 @@ class ConfigTools:
         base: Path | None = None,
         ui: "ChatUI | None" = None,
         logger: Logger | None = None,
+        *,
+        layer: bool = False,
     ) -> None:
         self.ui = ui
         self.logger = logger
@@ -154,8 +156,11 @@ class ConfigTools:
                 self.base_data = tomllib.loads(self.base_path.read_text("utf-8"))
             except (OSError, tomllib.TOMLDecodeError) as e:
                 raise ValueError(f"Cannot read the base config {self.base_path}: {e}") from e
+        # the user's own file over the base (``aimm --config``), not a tenant's of several
+        self.layer = layer and self.base_path is not None
+        # the limits of a tenant's file; none for the base or the user's own file
         self.settings: MonitorConfig | None = None
-        if self.base_path is not None:
+        if self.base_path is not None and not self.layer:
             self.settings = monitor_settings(self.base_data)
         self.single = (*SINGLE_SECTIONS, *guide.owned_kinds())
         # the file's data with the drafted change
@@ -288,6 +293,11 @@ class ConfigTools:
         result: Dict[str, Any] = {"file": str(self.file.path), "sections": sections}
         if self.is_base:
             result["editing"] = "the base config"
+        elif self.layer:
+            result["editing"] = (
+                f"your file, over the base config {self.base_path} (read only: its sections "
+                "are inherited, and can be refined here)"
+            )
         else:
             allowed = self.settings.tenant_sections if self.settings else None
             result["editing"] = (
@@ -453,7 +463,7 @@ class ConfigTools:
         for key, value in values.items():
             if not is_sensitive_key(key):
                 continue
-            if not self.is_base:
+            if not (self.is_base or self.layer):
                 raise ValueError(
                     f"{key} is a secret: secrets come from the base config, never from this file."
                 )
