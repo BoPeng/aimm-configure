@@ -1,8 +1,8 @@
 from typing import Any, Dict, List
 
 import pytest
-from ai_marketplace_monitor.marketplaces import supported_marketplaces
-from ai_marketplace_monitor.testing import DemoMarketplace
+from aimm_core.marketplaces import supported_marketplaces
+from aimm_core.testing import DemoMarketplace
 
 from aimm_configure import ConfigTools
 from aimm_configure.guide import starter_sections

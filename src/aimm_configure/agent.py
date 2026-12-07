@@ -18,8 +18,8 @@ import warnings
 from logging import Logger
 from typing import Any, Dict, List, Mapping
 
-from ai_marketplace_monitor.ai import AIBackend, ai_backend_class
-from ai_marketplace_monitor.config import Config
+from aimm_core.ai import AIBackend, ai_backend_class
+from aimm_core.config import Config
 from rich.markup import escape
 
 from .guide import agent_playbook, owned_kinds

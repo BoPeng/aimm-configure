@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping
 
 import pytest
-from ai_marketplace_monitor.ai import supported_ai_backends
+from aimm_core.ai import supported_ai_backends
 
 from aimm_configure import ConfigTools
 from aimm_configure.files import HIDDEN

@@ -6,8 +6,8 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from ai_marketplace_monitor.cli import CONFIG_NAME, base_config, setup_logging
-from ai_marketplace_monitor.utils import amm_home
+from aimm_core.cli import CONFIG_NAME, base_config, setup_logging
+from aimm_core.utils import amm_home
 
 from .chat import chat
 from .ui import ConsoleUI
@@ -30,7 +30,7 @@ def configure_command(args: argparse.Namespace) -> int:
 
 
 def add_command(commands: argparse._SubParsersAction) -> None:
-    """Add ``aimm configure`` to aimm's command line (entry point ``ai_marketplace_monitor.commands``)."""
+    """Add ``aimm configure`` to aimm's command line (entry point ``aimm_core.commands``)."""
     sub = commands.add_parser(
         "configure",
         help="edit the configuration in a chat",

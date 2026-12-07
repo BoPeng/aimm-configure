@@ -37,8 +37,8 @@ from dataclasses import dataclass, field
 from logging import Logger
 from typing import Any, Callable, Dict, List, Mapping
 
-from ai_marketplace_monitor.plugins import registries
-from ai_marketplace_monitor.utils import is_sensitive_key
+from aimm_core.plugins import registries
+from aimm_core.utils import is_sensitive_key
 
 from .files import HIDDEN
 
