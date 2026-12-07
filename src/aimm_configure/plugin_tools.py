@@ -45,7 +45,7 @@ from .files import HIDDEN
 __all__ = ["PluginTool", "expand_references", "plugin_tools", "scrub", "tool_lines"]
 
 # the kinds of sections whose providers may add tools
-TOOL_KINDS = ("marketplace", "ai", "notification")
+TOOL_KINDS = ("marketplace", "ai", "notification", "email")
 
 
 @dataclass

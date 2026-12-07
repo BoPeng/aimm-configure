@@ -15,7 +15,12 @@ from importlib.resources import files
 from typing import Any, Dict, Iterable, List, Mapping, Tuple
 
 from aimm_core.ai import supported_ai_backends
-from aimm_core.channels import channel_options, supported_channels
+from aimm_core.channels import (
+    channel_classes,
+    channel_options,
+    supported_channels,
+    supported_emails,
+)
 from aimm_core.config import section_owners
 from aimm_core.marketplaces import marketplace_type, supported_marketplaces
 from aimm_core.marketplaces.base import option_names
@@ -38,7 +43,11 @@ __all__ = [
 
 # the kinds of sections the chat can edit, in the order a configuration lists them (where aimm
 # keeps its data is not one: a section of another kind in a file is left as it is)
-KINDS = ("ai", "marketplace", "notification", "user", "region", "item", "monitor")
+KINDS = ("ai", "marketplace", "notification", "email", "user", "region", "item", "monitor")
+
+
+# the kinds of sections that send messages, and their providers
+CHANNEL_KINDS: Dict[str, Any] = {"notification": supported_channels, "email": supported_emails}
 
 
 @dataclasses.dataclass
@@ -100,10 +109,13 @@ CORE_HELP: Dict[str, str] = {
     "search_interval": 'How often to search, e.g. "30m" or "2h".',
     "enabled": "false pauses the section; leave it unset otherwise.",
     "request": "What the user wants from this section, in their words; never used to search.",
-    "notify_with": "The [notification.*] sections the user receives; all of them if unset.",
+    "notify_with": (
+        "The sections the user receives, as email.<name> or notification.<name>; all of them "
+        "if unset."
+    ),
     "provider": "The AI plugin that serves this section; by default the one its name names.",
     "model": "The model to use; the provider's default if unset.",
-    "type": "The notification plugin that serves this section.",
+    "type": "The plugin that serves this email or notification section.",
     "market_type": "The marketplace plugin that serves this section; by default its name's.",
     "tenant_sections": "The kinds of sections a tenant's file may set; all if unset.",
     "locked_keys": 'Options a tenant\'s file may not set, e.g. "marketplace.ebay.search_city".',
@@ -200,12 +212,12 @@ def _kind_classes(kind: str, config: Mapping[str, Any]) -> Tuple[List[Any], List
     if kind == "ai":
         providers = list(supported_ai_backends.values())
         return providers, [c.config_class for c in providers], []
-    if kind == "notification":
-        providers = list(supported_channels.values())
+    if kind in CHANNEL_KINDS:
+        providers = list(CHANNEL_KINDS[kind].values())
         return providers, providers, ["type"]
     if kind == "user":
         own = sorted(option_names(UserConfig) - {"recipients", "digest_at"})
-        return list(supported_channels.values()), [], [*own, *sorted(recipient_options())]
+        return channel_classes(), [], [*own, *sorted(recipient_options())]
     if kind == "region":
         return [], [RegionConfig], []
     if kind == "monitor":
@@ -220,7 +232,7 @@ def field_guides(kind: str, config: Mapping[str, Any]) -> List[Dict[str, Any]]:
     """
     providers, config_classes, extra = _kind_classes(kind, config)
     options = _fields(config_classes, extra)
-    if kind == "notification":
+    if kind in CHANNEL_KINDS:
         for cls in providers:
             for name in channel_options(cls):
                 options.setdefault(name, {"type": "", "default": None})
@@ -259,12 +271,11 @@ def playbook(kind: str, config: Mapping[str, Any]) -> str:
     reg: Any = {
         "marketplace": supported_marketplaces,
         "ai": supported_ai_backends,
-        "notification": supported_channels,
-        # the recipients of the channels are [user] options
-        "user": supported_channels,
+        **CHANNEL_KINDS,
     }.get(kind)
-    if reg is not None:
-        classes += [cls for cls in reg.values() if cls not in classes]
+    # the recipients of every channel are [user] options
+    found = channel_classes() if kind == "user" else list(reg.values()) if reg is not None else []
+    classes += [cls for cls in found if cls not in classes]
     for cls in classes:
         hook = getattr(cls, "playbook", None)
         if hook is None:
@@ -293,7 +304,7 @@ def providers(kind: str) -> Dict[str, str]:
     reg: Any = {
         "marketplace": supported_marketplaces,
         "ai": supported_ai_backends,
-        "notification": supported_channels,
+        **CHANNEL_KINDS,
     }.get(kind)
     if reg is None:
         return {}
@@ -309,8 +320,8 @@ def starter_config(kind: str, provider: str) -> str:
         return supported_marketplaces[provider].starter_config()
     if kind == "ai" and provider in supported_ai_backends:
         return supported_ai_backends[provider].starter_config(provider)
-    if kind == "notification" and provider in supported_channels:
-        return supported_channels[provider].starter_config(provider)
+    if kind in CHANNEL_KINDS and provider in CHANNEL_KINDS[kind]:
+        return CHANNEL_KINDS[kind][provider].starter_config(provider)
     return ""
 
 

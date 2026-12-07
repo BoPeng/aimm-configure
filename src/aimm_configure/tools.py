@@ -74,7 +74,7 @@ TOOLS: Dict[str, Tuple[str, Dict[str, str]]] = {
             "How to configure a kind of section: its playbook, its options with help, the "
             "installed providers and their starter sections. Read it before changing a kind."
         ),
-        {"kind": "item, marketplace, ai, notification, user, region or monitor"},
+        {"kind": "item, marketplace, ai, notification, email, user, region or monitor"},
     ),
     "find_location": (
         "Look up a place (a city or postal code) for search_city, in a marketplace's own form.",
@@ -676,7 +676,7 @@ class ConfigTools:
         owned = {k: layered[k] for k in guide.owned_kinds() if k in layered}
         defaults = reg[tool.provider].section_defaults(name or tool.provider, owned)
         values = {**{k: v for k, v in defaults.items() if k not in values}, **values}
-        if tool.kind == "notification":
+        if tool.kind in guide.CHANNEL_KINDS:
             values = {**(layered.get("user") or {}), **values}
         return dict(expand_references(values))
 
