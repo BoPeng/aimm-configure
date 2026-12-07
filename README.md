@@ -19,6 +19,9 @@ shows every change as a diff and writes nothing until you say yes. The file is b
   to start from, with the installed marketplaces and AI services.
 - With `--config FILE`, only `FILE` is edited: your own file, laid over `config.toml` as
   `aimm run --config FILE` lays it. `config.toml` is read, never written.
+- Where several users share one aimm, each edits their own file in `config.d`, e.g.
+  `aimm configure --config ~/.aimm/config.d/jennifer.toml`; the running monitor picks the
+  change up.
 - A file that is not writable is read-only: it can be shown, not changed.
 
 ## The AI

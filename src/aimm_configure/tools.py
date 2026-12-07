@@ -22,6 +22,7 @@ from logging import Logger
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Set, Tuple
 
+from aimm_core.cli import CONFIG_DIR
 from aimm_core.config import Config
 from aimm_core.engine.sources import (
     TenantData,
@@ -159,6 +160,13 @@ class ConfigTools:
         # the user's own file over the base (``aimm --config``), not a tenant's of several
         self.layer = layer and self.base_path is not None
         # the limits of a tenant's file; none for the base or the user's own file
+        # a user's file in config.d does not inherit the base config's items (as aimm runs it)
+        if (
+            self.layer
+            and self.base_path is not None
+            and file.parent == self.base_path.parent / CONFIG_DIR
+        ):
+            self.base_data.pop("item", None)
         self.settings: MonitorConfig | None = None
         if self.base_path is not None and not self.layer:
             self.settings = monitor_settings(self.base_data)
