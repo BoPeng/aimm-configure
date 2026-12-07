@@ -31,8 +31,8 @@ def test_parse_label():
     assert parse_label("user") == ("user", None)
     with pytest.raises(ValueError):
         parse_label("item")
-    with pytest.raises(ValueError):
-        parse_label("user.me")
+    # [user] is one section, and [user.<name>] more of them
+    assert parse_label("user.me") == ("user", "me")
 
 
 def test_mask_secrets():

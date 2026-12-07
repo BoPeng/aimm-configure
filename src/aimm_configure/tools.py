@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import inspect
+import os
 import re
 import sys
 import warnings
@@ -34,6 +35,7 @@ from aimm_core.utils import MonitorConfig, is_sensitive_key
 
 from . import guide
 from .files import (
+    PLAIN_AND_NAMED,
     SINGLE_SECTIONS,
     ConfigFile,
     get_section,
@@ -67,7 +69,7 @@ TOOLS: Dict[str, Tuple[str, Dict[str, str]]] = {
     ),
     "show_section": (
         "One section: its values in this file, from the base, and in effect (secrets hidden).",
-        {"section": 'the section, e.g. "item.ipad", "marketplace.ebay" or "user"'},
+        {"section": 'the section, e.g. "item.ipad", "marketplace.ebay", "user" or "user.jen"'},
     ),
     "guide": (
         (
@@ -139,6 +141,8 @@ class ConfigTools:
         base: Path | None = None,
         ui: "ChatUI | None" = None,
         logger: Logger | None = None,
+        *,
+        layer: bool = False,
     ) -> None:
         self.ui = ui
         self.logger = logger
@@ -153,8 +157,11 @@ class ConfigTools:
                 self.base_data = tomllib.loads(self.base_path.read_text("utf-8"))
             except (OSError, tomllib.TOMLDecodeError) as e:
                 raise ValueError(f"Cannot read the base config {self.base_path}: {e}") from e
+        # the user's own file over the base (``aimm --config``), not a tenant's of several
+        self.layer = layer and self.base_path is not None
+        # the limits of a tenant's file; none for the base or the user's own file
         self.settings: MonitorConfig | None = None
-        if self.base_path is not None:
+        if self.base_path is not None and not self.layer:
             self.settings = monitor_settings(self.base_data)
         self.single = (*SINGLE_SECTIONS, *guide.owned_kinds())
         # the file's data with the drafted change
@@ -169,12 +176,29 @@ class ConfigTools:
     # --- the session's state ------------------------------------------------------------------
 
     @property
+    def read_only(self: "ConfigTools") -> bool:
+        """Whether the file may not be changed: it exists and is not writable."""
+        path = self.file.path
+        return path.is_file() and not os.access(path, os.W_OK)
+
+    def _check_writable(self: "ConfigTools") -> None:
+        if self.read_only:
+            raise ValueError(
+                f"{self.file.path.name} is read-only: its sections can be shown, not changed."
+            )
+
+    @property
     def is_base(self: "ConfigTools") -> bool:
         return self.base_path is None
 
     @property
     def tenant(self: "ConfigTools") -> str:
         return self.file.path.stem
+
+    @property
+    def account(self: "ConfigTools") -> str:
+        """The account aimm runs the file as: its name over a base config, else default."""
+        return "default" if self.is_base else self.tenant
 
     def layered(self: "ConfigTools", data: Mapping[str, Any] | None = None) -> Dict[str, Any]:
         """The configuration in effect: the file (with the draft) over the base."""
@@ -189,6 +213,10 @@ class ConfigTools:
                 continue
             if kind in self.single:
                 found.append((kind, None))
+            elif kind in PLAIN_AND_NAMED:
+                if get_section(data, kind, None) is not None:
+                    found.append((kind, None))
+                found += [(kind, n) for n, v in value.items() if isinstance(v, Mapping)]
             else:
                 found += [(kind, n) for n, v in value.items() if isinstance(v, Mapping)]
         return found
@@ -216,7 +244,7 @@ class ConfigTools:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                Config.from_dict(self.layered(data), partial=True)
+                Config.from_dict(self.layered(data), partial=True, account=self.account)
         except Exception as e:  # any error of a section, as the engine would report it
             errors.append(plain(e))
         return errors
@@ -226,7 +254,7 @@ class ConfigTools:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                Config.from_dict(self.layered())
+                Config.from_dict(self.layered(), account=self.account)
         except Exception as e:
             return [plain(e)]
         return []
@@ -275,6 +303,11 @@ class ConfigTools:
         result: Dict[str, Any] = {"file": str(self.file.path), "sections": sections}
         if self.is_base:
             result["editing"] = "the base config"
+        elif self.layer:
+            result["editing"] = (
+                f"your file, over the base config {self.base_path} (read only: its sections "
+                "are inherited, and can be refined here)"
+            )
         else:
             allowed = self.settings.tenant_sections if self.settings else None
             result["editing"] = (
@@ -291,6 +324,8 @@ class ConfigTools:
             result["errors"] = errors
         else:
             result["still_needed"] = self.still_needed()
+        if self.read_only:
+            result["read_only"] = True
         return result
 
     def _summary(
@@ -418,6 +453,7 @@ class ConfigTools:
         values: Mapping[str, Any] | None = None,
         unset: List[str] | None = None,
     ) -> Dict[str, Any]:
+        self._check_writable()
         kind, name = self._section(section)
         label = section_label(kind, name)
         values = dict(values or {})
@@ -437,7 +473,7 @@ class ConfigTools:
         for key, value in values.items():
             if not is_sensitive_key(key):
                 continue
-            if not self.is_base:
+            if not (self.is_base or self.layer):
                 raise ValueError(
                     f"{key} is a secret: secrets come from the base config, never from this file."
                 )
@@ -482,6 +518,7 @@ class ConfigTools:
         return any(g["name"] == key and g.get("secret") for g in guides)
 
     def remove_section(self: "ConfigTools", section: str) -> Dict[str, Any]:
+        self._check_writable()
         kind, name = self._section(section)
         label = section_label(kind, name)
         if get_section(self.draft, kind, name) is None:
@@ -527,6 +564,7 @@ class ConfigTools:
         showing the user the diff): unconfirmed, nothing is written and the result has the
         diff, with ``confirm_required``.
         """
+        self._check_writable()
         pending = self.pending()
         if pending is None:
             return {"saved": False, "message": "There is no unsaved change."}

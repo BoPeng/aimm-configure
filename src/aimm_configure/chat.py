@@ -55,7 +55,12 @@ def _how_to_run(tools: ConfigTools) -> str:
     needed = tools.still_needed()
     if needed:
         return f"Saved; before aimm can run, the configuration still needs fixing: {needed[0]}"
-    command = "aimm run" if tools.is_base else f"aimm run {tools.file.path}"
+    if tools.is_base:
+        command = "aimm run"
+    elif tools.layer:
+        command = f"aimm run --config {tools.file.path}"
+    else:
+        command = f"aimm run {tools.file.path}"
     return f"Run `{command}` to start monitoring (a running aimm picks up the change)."
 
 
@@ -65,16 +70,18 @@ async def chat(
     *,
     base: Path | None = None,
     logger: logging.Logger | None = None,
+    layer: bool = False,
 ) -> bool:
     """Edit ``file`` with the user; True if something was saved.
 
-    ``base`` is the read-only base config under ``file``; None means that ``file`` is the
+    ``base`` is the read-only base config under ``file``, which is the user's own file
+    (``layer``, as ``--config``) or a tenant's; None means that ``file`` is the
     base, created from the providers' starters (if the user agrees) when it is missing. The
     chat runs on the first enabled ``[ai.*]`` section of the configuration; without one that
     works, a few questions edit the items instead.
     """
     try:
-        tools = ConfigTools(file, base, ui, logger)
+        tools = ConfigTools(file, base, ui, logger, layer=layer)
     except ValueError as e:
         await ui.say(plain(e), "error")
         return False
