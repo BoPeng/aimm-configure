@@ -6,7 +6,8 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from aimm_core.cli import base_config, setup_logging
+from aimm_core.cli import account_name, base_config, setup_logging
+from aimm_core.utils import set_account
 
 from .chat import chat
 from .ui import ConsoleUI
@@ -19,6 +20,8 @@ def configure_command(args: argparse.Namespace) -> int:
     base = base_config(None)
     file = args.file.expanduser().resolve() if args.file is not None else base
     logger = setup_logging(args.verbose, None)
+    # a plugin's tools use the account's files (e.g. its monitor's browser)
+    set_account(account_name(None if file == base else file))
     try:
         layer = file != base
         saved = asyncio.run(
