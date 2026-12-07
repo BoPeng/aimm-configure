@@ -7,9 +7,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping
 
 import pytest
-from ai_marketplace_monitor.ai import supported_ai_backends
-from ai_marketplace_monitor.channels import supported_channels
-from ai_marketplace_monitor.testing import DemoAI, DemoChannel
+from aimm_core.ai import supported_ai_backends
+from aimm_core.channels import supported_channels
+from aimm_core.testing import DemoAI, DemoChannel
 
 from aimm_configure import ConfigTools, chat
 from aimm_configure.agent import system_prompt

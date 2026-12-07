@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import pytest
-from ai_marketplace_monitor.store import supported_stores
-from ai_marketplace_monitor.testing import MemoryStore
+from aimm_core.store import supported_stores
+from aimm_core.testing import MemoryStore
 
 from aimm_configure import TOOLS, ConfigTools
 from aimm_configure.agent import system_prompt

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, MutableMapping, Tuple
 
 import tomlkit
-from ai_marketplace_monitor.utils import is_sensitive_key
+from aimm_core.utils import is_sensitive_key
 
 if sys.version_info >= (3, 11):
     import tomllib

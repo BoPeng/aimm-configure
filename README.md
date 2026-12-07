@@ -5,7 +5,7 @@ A chat that creates and edits an [AI Marketplace Monitor](https://github.com/BoP
 
 ```bash
 pip install aimm-configure
-aimm configure                      # edit the base config, ~/.ai-marketplace-monitor/config.toml
+aimm configure                      # edit the base config, ~/.aimm/config.toml
 aimm configure --config alice.toml  # edit alice.toml only, laid over the base config
 aimm configure -r alice.toml --base other.toml   # over another base
 ```

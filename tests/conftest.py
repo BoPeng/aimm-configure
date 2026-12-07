@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any, ClassVar, List, Tuple
 
 import pytest
-from ai_marketplace_monitor.ai import AIConfig, supported_ai_backends
-from ai_marketplace_monitor.testing import DemoAI, install_demo_providers
+from aimm_core.ai import AIConfig, supported_ai_backends
+from aimm_core.testing import DemoAI, install_demo_providers
 
 from aimm_configure import agent
 

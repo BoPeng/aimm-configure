@@ -14,14 +14,14 @@ import typing
 from importlib.resources import files
 from typing import Any, Dict, Iterable, List, Mapping, Tuple
 
-from ai_marketplace_monitor.ai import supported_ai_backends
-from ai_marketplace_monitor.channels import channel_options, supported_channels
-from ai_marketplace_monitor.config import section_owners
-from ai_marketplace_monitor.marketplaces import marketplace_type, supported_marketplaces
-from ai_marketplace_monitor.marketplaces.base import option_names
-from ai_marketplace_monitor.region import RegionConfig
-from ai_marketplace_monitor.user import UserConfig, recipient_options
-from ai_marketplace_monitor.utils import MonitorConfig, is_sensitive_key
+from aimm_core.ai import supported_ai_backends
+from aimm_core.channels import channel_options, supported_channels
+from aimm_core.config import section_owners
+from aimm_core.marketplaces import marketplace_type, supported_marketplaces
+from aimm_core.marketplaces.base import option_names
+from aimm_core.region import RegionConfig
+from aimm_core.user import UserConfig, recipient_options
+from aimm_core.utils import MonitorConfig, is_sensitive_key
 
 __all__ = [
     "CORE_HELP",

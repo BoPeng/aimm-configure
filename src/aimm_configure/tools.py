@@ -21,16 +21,16 @@ from logging import Logger
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Set, Tuple
 
-from ai_marketplace_monitor.config import Config
-from ai_marketplace_monitor.engine.sources import (
+from aimm_core.config import Config
+from aimm_core.engine.sources import (
     TenantData,
     check_tenant_sections,
     monitor_settings,
     tenant_config_data,
 )
-from ai_marketplace_monitor.marketplaces import marketplace_type, supported_marketplaces
-from ai_marketplace_monitor.plugins import registries
-from ai_marketplace_monitor.utils import MonitorConfig, is_sensitive_key
+from aimm_core.marketplaces import marketplace_type, supported_marketplaces
+from aimm_core.plugins import registries
+from aimm_core.utils import MonitorConfig, is_sensitive_key
 
 from . import guide
 from .files import (

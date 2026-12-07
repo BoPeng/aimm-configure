@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ai_marketplace_monitor import cli
+from aimm_core import cli
 
 from aimm_configure import cli as configure_cli
 
