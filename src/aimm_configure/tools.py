@@ -195,6 +195,11 @@ class ConfigTools:
     def tenant(self: "ConfigTools") -> str:
         return self.file.path.stem
 
+    @property
+    def account(self: "ConfigTools") -> str:
+        """The account aimm runs the file as: its name over a base config, else default."""
+        return "default" if self.is_base else self.tenant
+
     def layered(self: "ConfigTools", data: Mapping[str, Any] | None = None) -> Dict[str, Any]:
         """The configuration in effect: the file (with the draft) over the base."""
         data = self.draft if data is None else data
@@ -239,7 +244,7 @@ class ConfigTools:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                Config.from_dict(self.layered(data), partial=True)
+                Config.from_dict(self.layered(data), partial=True, account=self.account)
         except Exception as e:  # any error of a section, as the engine would report it
             errors.append(plain(e))
         return errors
@@ -249,7 +254,7 @@ class ConfigTools:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                Config.from_dict(self.layered())
+                Config.from_dict(self.layered(), account=self.account)
         except Exception as e:
             return [plain(e)]
         return []
