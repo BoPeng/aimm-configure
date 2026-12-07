@@ -6,8 +6,7 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from aimm_core.cli import CONFIG_NAME, base_config, setup_logging
-from aimm_core.utils import amm_home
+from aimm_core.cli import base_config, setup_logging
 
 from .chat import chat
 from .ui import ConsoleUI
@@ -17,7 +16,7 @@ __all__ = ["add_command", "configure_command"]
 
 def configure_command(args: argparse.Namespace) -> int:
     """Run the configure chat on the file of ``--config`` (by default the base config)."""
-    base = base_config(args.base)
+    base = base_config(None)
     file = args.file.expanduser().resolve() if args.file is not None else base
     logger = setup_logging(args.verbose, None)
     try:
@@ -48,15 +47,6 @@ def add_command(commands: argparse._SubParsersAction) -> None:
         type=Path,
         metavar="FILE",
         help="your own file to edit, over config.toml (default: config.toml itself)",
-    )
-    sub.add_argument(
-        "--base",
-        type=Path,
-        metavar="PATH",
-        help=(
-            f"the base config (read only when another file is edited), or a directory with "
-            f"{CONFIG_NAME} (default: {amm_home / CONFIG_NAME})"
-        ),
     )
     sub.add_argument("--verbose", "-v", action="store_true", help="show debug messages")
     sub.set_defaults(func=configure_command)

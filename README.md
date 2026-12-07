@@ -7,7 +7,6 @@ A chat that creates and edits an [AI Marketplace Monitor](https://github.com/BoP
 pip install aimm-configure
 aimm configure                      # edit ~/.aimm/config.toml
 aimm configure --config mine.toml   # edit your own file over it; config.toml is only read
-aimm configure -r mine.toml --base other.toml   # over another base
 ```
 
 Say what you want ("watch for a used iPhone under $300"); the chat writes the sections. It

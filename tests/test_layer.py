@@ -50,15 +50,16 @@ def test_config_edits_your_file_and_leaves_the_base(
         return True
 
     monkeypatch.setattr(cli, "chat", chat)
+    import aimm_core.cli
     from aimm_core.cli import parser
 
-    args = parser().parse_args(
-        ["configure", "--base", str(base), "--config", str(tmp_path / "m.toml")]
-    )
+    monkeypatch.setattr(aimm_core.cli, "amm_home", base.parent)
+
+    args = parser().parse_args(["configure", "--config", str(tmp_path / "m.toml")])
     assert args.func(args) == 0
     assert (seen["file"], seen["base"], seen["layer"]) == (tmp_path / "m.toml", base, True)
     # without --config it is config.toml itself
     seen.clear()
-    args = parser().parse_args(["configure", "--base", str(base)])
+    args = parser().parse_args(["configure"])
     assert args.func(args) in (0, 1)
     assert (seen["file"], seen["base"], seen["layer"]) == (base, None, False)
