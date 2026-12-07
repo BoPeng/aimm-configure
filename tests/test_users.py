@@ -69,7 +69,7 @@ async def test_changing_the_plain_section_keeps_the_named_users(file: Path) -> N
 
 def test_a_file_is_checked_as_its_own_account(tmp_path: Path) -> None:
     base = tmp_path / "config.toml"
-    base.write_text("")
+    base.write_text('[marketplace.demo]\nsearch_city = "houston"\n')
     # tom.toml has a user tom without writing one
     tools = ConfigTools(tmp_path / "tom.toml", base, layer=True)
     result = tools.update_section("item.bike", {"search_phrases": "bike", "notify": ["tom"]})
