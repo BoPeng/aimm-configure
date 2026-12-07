@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import inspect
+import os
 import re
 import sys
 import warnings
@@ -169,6 +170,18 @@ class ConfigTools:
     # --- the session's state ------------------------------------------------------------------
 
     @property
+    def read_only(self: "ConfigTools") -> bool:
+        """Whether the file may not be changed: it exists and is not writable."""
+        path = self.file.path
+        return path.is_file() and not os.access(path, os.W_OK)
+
+    def _check_writable(self: "ConfigTools") -> None:
+        if self.read_only:
+            raise ValueError(
+                f"{self.file.path.name} is read-only: its sections can be shown, not changed."
+            )
+
+    @property
     def is_base(self: "ConfigTools") -> bool:
         return self.base_path is None
 
@@ -291,6 +304,8 @@ class ConfigTools:
             result["errors"] = errors
         else:
             result["still_needed"] = self.still_needed()
+        if self.read_only:
+            result["read_only"] = True
         return result
 
     def _summary(
@@ -418,6 +433,7 @@ class ConfigTools:
         values: Mapping[str, Any] | None = None,
         unset: List[str] | None = None,
     ) -> Dict[str, Any]:
+        self._check_writable()
         kind, name = self._section(section)
         label = section_label(kind, name)
         values = dict(values or {})
@@ -482,6 +498,7 @@ class ConfigTools:
         return any(g["name"] == key and g.get("secret") for g in guides)
 
     def remove_section(self: "ConfigTools", section: str) -> Dict[str, Any]:
+        self._check_writable()
         kind, name = self._section(section)
         label = section_label(kind, name)
         if get_section(self.draft, kind, name) is None:
@@ -527,6 +544,7 @@ class ConfigTools:
         showing the user the diff): unconfirmed, nothing is written and the result has the
         diff, with ``confirm_required``.
         """
+        self._check_writable()
         pending = self.pending()
         if pending is None:
             return {"saved": False, "message": "There is no unsaved change."}
