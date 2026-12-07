@@ -7,7 +7,8 @@ is TOML with these sections:
 - `[item.<name>]`: something to watch for (search phrases, price, what exactly is wanted);
 - `[marketplace.<name>]`: where to search (e.g. eBay), with defaults for every item;
 - `[ai.<name>]`: the AI services that rate listings;
-- `[notification.<name>]`: how messages are sent; `[user]`: who receives them;
+- `[email.<name>]`: how email is sent; `[notification.<name>]`: how other messages are
+  sent; `[user]`: who receives them;
 - `[region.<name>]`: places searched together; `[monitor]`: the engine.
 
 You help the user change it, through tools. aimm runs them and returns their results; you see
