@@ -94,7 +94,7 @@ async def test_chat_adds_an_item(base, tenant):
     assert base.read_text() == BASE
     said = ui.text()
     assert "You search the demo marketplace" in said and "Bye!" in said
-    assert "still needs fixing: Config file does not contain a user section." in said
+    assert "still needs fixing" not in said
     # the AI saw the tool results, never the secret of the base
     systems = {s for s, _ in ScriptedAI.prompts}
     assert len(systems) == 1

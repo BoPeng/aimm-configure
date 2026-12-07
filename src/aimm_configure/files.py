@@ -34,8 +34,10 @@ __all__ = [
     "section_label",
 ]
 
-# kinds of sections that are one table ([user]) rather than named ones ([item.<name>])
-SINGLE_SECTIONS = ("user", "monitor")
+# kinds of sections that are one table ([monitor]) rather than named ones ([item.<name>])
+SINGLE_SECTIONS = ("monitor",)
+# a kind that is both: a plain [user], and [user.<name>] sections under it
+PLAIN_AND_NAMED = ("user",)
 # what a secret looks like to the AI and in diffs
 HIDDEN = "<secret, hidden>"
 # a "key = value" line of a TOML file
@@ -76,6 +78,8 @@ def parse_label(label: str, single: Iterable[str] = SINGLE_SECTIONS) -> Tuple[st
     kind, name = kind.strip(), name.strip().strip('"').strip("'")
     if not kind:
         raise ValueError("Name a section, e.g. item.ipad or user.")
+    if kind in PLAIN_AND_NAMED and not name:
+        return kind, None
     if kind in single:
         if dot:
             raise ValueError(f"[{kind}] is one section: write {kind}, not {text}.")
@@ -90,6 +94,10 @@ def get_section(data: Mapping[str, Any], kind: str, name: str | None) -> Dict[st
     value = data.get(kind)
     if name is not None:
         value = value.get(name) if isinstance(value, Mapping) else None
+    elif kind in PLAIN_AND_NAMED and isinstance(value, Mapping):
+        # the plain section's own options, not the named ones under it
+        plain = {k: v for k, v in value.items() if not isinstance(v, Mapping)}
+        value = plain if plain or not value else None
     return copy.deepcopy(dict(value)) if isinstance(value, Mapping) else None
 
 
@@ -97,6 +105,14 @@ def set_section(
     data: Dict[str, Any], kind: str, name: str | None, values: Dict[str, Any] | None
 ) -> None:
     """Set (or, with None, remove) a section of config data in place."""
+    if name is None and kind in PLAIN_AND_NAMED:
+        old = data.get(kind) or {}
+        named = {k: v for k, v in old.items() if isinstance(v, Mapping)}
+        if values is None and not named:
+            data.pop(kind, None)
+        else:
+            data[kind] = {**copy.deepcopy(values or {}), **named}
+        return
     if name is None:
         if values is None:
             data.pop(kind, None)
@@ -170,6 +186,14 @@ class ConfigFile:
                 doc.add(kind, tomlkit.table(is_super_table=True))
             parent = doc[kind]
             key = name
+        if values is None and name is None and kind in PLAIN_AND_NAMED and key in parent:
+            # the plain section's options go; the named sections under it stay
+            table = parent[key]
+            for option in [k for k in table if not isinstance(table[k], Mapping)]:
+                del table[option]
+            if not table:
+                del parent[key]
+            return tomlkit.dumps(doc)
         if values is None:
             if key in parent:
                 del parent[key]
@@ -184,6 +208,8 @@ class ConfigFile:
             parent[key] = table
             return tomlkit.dumps(doc)
         for option in [k for k in old if k not in values]:
+            if name is None and kind in PLAIN_AND_NAMED and isinstance(old[option], Mapping):
+                continue
             del old[option]
         for option, value in values.items():
             if option not in old or old[option] != value:

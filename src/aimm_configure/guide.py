@@ -109,6 +109,7 @@ CORE_HELP: Dict[str, str] = {
     "search_interval": 'How often to search, e.g. "30m" or "2h".',
     "enabled": "false pauses the section; leave it unset otherwise.",
     "request": "What the user wants from this section, in their words; never used to search.",
+    "notify": "The users told about the matches ([user.<name>] names); everyone if unset.",
     "notify_with": (
         "The sections the user receives, as email.<name> or notification.<name>; all of them "
         "if unset."

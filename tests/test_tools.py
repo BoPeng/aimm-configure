@@ -74,7 +74,7 @@ async def test_save_shows_diff_backs_up_and_keeps_comments(base):
     diff = tools.ui.said[0][1]
     assert '+search_phrases = ["iphone 13"]' in diff
     assert "sk-very-secret" not in diff
-    assert saved["still_needed"] == ["Config file does not contain a user section."]
+    assert saved["still_needed"] == []
 
 
 async def test_declined_save_writes_nothing(base):
@@ -125,9 +125,10 @@ def test_unset_and_remove(base, tmp_path):
 
 def test_check(base):
     tools = ConfigTools(base)
+    # no user section is needed: the item is all that is missing
     assert tools.check() == {
         "valid": True,
-        "still_needed": ["Config file does not contain a user section."],
+        "still_needed": ["Config file does not contain a item section."],
     }
 
 

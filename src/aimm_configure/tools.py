@@ -22,7 +22,6 @@ from logging import Logger
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Set, Tuple
 
-from aimm_core.cli import CONFIG_DIR
 from aimm_core.config import Config
 from aimm_core.engine.sources import (
     TenantData,
@@ -36,6 +35,7 @@ from aimm_core.utils import MonitorConfig, is_sensitive_key
 
 from . import guide
 from .files import (
+    PLAIN_AND_NAMED,
     SINGLE_SECTIONS,
     ConfigFile,
     get_section,
@@ -69,7 +69,7 @@ TOOLS: Dict[str, Tuple[str, Dict[str, str]]] = {
     ),
     "show_section": (
         "One section: its values in this file, from the base, and in effect (secrets hidden).",
-        {"section": 'the section, e.g. "item.ipad", "marketplace.ebay" or "user"'},
+        {"section": 'the section, e.g. "item.ipad", "marketplace.ebay", "user" or "user.jen"'},
     ),
     "guide": (
         (
@@ -160,13 +160,6 @@ class ConfigTools:
         # the user's own file over the base (``aimm --config``), not a tenant's of several
         self.layer = layer and self.base_path is not None
         # the limits of a tenant's file; none for the base or the user's own file
-        # a user's file in config.d does not inherit the base config's items (as aimm runs it)
-        if (
-            self.layer
-            and self.base_path is not None
-            and file.parent == self.base_path.parent / CONFIG_DIR
-        ):
-            self.base_data.pop("item", None)
         self.settings: MonitorConfig | None = None
         if self.base_path is not None and not self.layer:
             self.settings = monitor_settings(self.base_data)
@@ -215,6 +208,10 @@ class ConfigTools:
                 continue
             if kind in self.single:
                 found.append((kind, None))
+            elif kind in PLAIN_AND_NAMED:
+                if get_section(data, kind, None) is not None:
+                    found.append((kind, None))
+                found += [(kind, n) for n, v in value.items() if isinstance(v, Mapping)]
             else:
                 found += [(kind, n) for n, v in value.items() if isinstance(v, Mapping)]
         return found
