@@ -56,7 +56,14 @@ from aimm_core.utils import is_sensitive_key
 
 from .files import HIDDEN
 
-__all__ = ["PluginTool", "expand_references", "plugin_context", "plugin_tools", "scrub", "tool_lines"]
+__all__ = [
+    "PluginTool",
+    "expand_references",
+    "plugin_context",
+    "plugin_tools",
+    "scrub",
+    "tool_lines",
+]
 
 # the kinds of sections whose providers may add tools
 TOOL_KINDS = ("marketplace", "ai", "notification", "email")

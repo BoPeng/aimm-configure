@@ -66,8 +66,8 @@ variable aimm's process has.
 - Plugins may tell the chat what they know about the user, for the AI to use as hints (for
   example a place they gave, or what they want to buy), with a `configure_context(provider)`
   class method that returns text, or None. The chat asks once when it starts, within ten
-  seconds, and puts the text in the AI's first message with the secrets of the configuration
-  hidden. A plugin that has nothing to say, fails or is slow adds nothing, and the chat goes
+  seconds, and puts the text (at most 4,000 characters) in the AI's first message with the
+  secrets of the configuration hidden. A plugin that has nothing to say, fails or is slow adds nothing, and the chat goes
   on as before.
 
 ```bash

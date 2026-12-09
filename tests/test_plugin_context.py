@@ -13,6 +13,7 @@ from aimm_core.channels import supported_channels
 from aimm_core.testing import DemoAI, DemoChannel
 
 from aimm_configure import ConfigTools, chat
+from aimm_configure import agent as agent_module
 from aimm_configure import tools as tools_module
 from aimm_configure.agent import system_prompt
 from aimm_configure.files import HIDDEN
@@ -176,3 +177,24 @@ async def test_a_plugin_that_does_not_answer_in_time_is_left_out(
     ui = ScriptedUI()
     await chat(base, ui)
     assert CONTEXT not in first_prompt() and "Bye!" in ui.text()
+
+
+class HugeAI(DemoAI):
+    """A plugin that says far more than the prompt can hold."""
+
+    @classmethod
+    def configure_context(cls, provider: str) -> str | None:
+        return "\n".join(f"- 買いたいもの {n} " + "字" * 500 for n in range(200))
+
+
+async def test_a_long_context_is_cut_and_leaves_room_for_the_conversation(
+    monkeypatch: pytest.MonkeyPatch, base: Path
+) -> None:
+    install(monkeypatch, huge=HugeAI)
+    ScriptedAI.script.extend([json.dumps({"say": "Hi"}), tool("finish", message="Bye!")])
+    await chat(base, ScriptedUI(replies=["a used road bike please"]))
+    opening = ScriptedAI.prompts[0][1]
+    assert agent_module.MAX_CONTEXT < len(opening) < agent_module.MAX_CONTEXT + 3_000
+    assert "(cut)" in opening
+    # the user's reply is still in the next request: the opening did not crowd it out
+    assert "a used road bike please" in ScriptedAI.prompts[1][1]
