@@ -28,6 +28,20 @@ that the AI then sets with ``update_section``. Its result is shown to the AI wit
 hidden; an error is returned to the AI with the section's secrets taken out.
 
 A plugin needs no import of aimm-configure for this: the tools are plain dicts.
+
+A provider class may also tell the chat what it knows about the user, for the AI to use as a
+hint (e.g. a place and what they want to buy, read from their account):
+
+.. code-block:: python
+
+    @classmethod
+    def configure_context(cls, provider: str) -> str | None:
+        return 'The user reported a location of "Houston, TX".'
+
+It runs once when the chat starts, off the event loop, so it may use the network; it returns
+plain text, or None for nothing to say. A plugin with several providers (an AI service and a
+channel) defines it on one of them, and the same text from two is given once. Like a tool's
+result, the text never holds the value of a variable the configuration refers to.
 """
 
 from __future__ import annotations
@@ -42,7 +56,7 @@ from aimm_core.utils import is_sensitive_key
 
 from .files import HIDDEN
 
-__all__ = ["PluginTool", "expand_references", "plugin_tools", "scrub", "tool_lines"]
+__all__ = ["PluginTool", "expand_references", "plugin_context", "plugin_tools", "scrub", "tool_lines"]
 
 # the kinds of sections whose providers may add tools
 TOOL_KINDS = ("marketplace", "ai", "notification", "email")
@@ -136,3 +150,24 @@ def tool_lines(tools: Mapping[str, PluginTool]) -> List[str]:
         params = ", ".join(f"{a}: {h}" for a, h in tool.described_args().items())
         lines.append(f"- {tool.name}: {tool.help} Args: {params}.")
     return lines
+
+
+def plugin_context(logger: Logger | None = None) -> List[str]:
+    """What the installed providers say about the user, each text once, in plugin order."""
+    found: List[str] = []
+    for kind, reg in registries().items():
+        if kind not in TOOL_KINDS:
+            continue
+        for provider, cls in reg.items():
+            hook = getattr(cls, "configure_context", None)
+            if hook is None:
+                continue
+            try:
+                text = hook(provider)
+            except Exception as e:  # a broken plugin tells nothing, the chat goes on
+                if logger:
+                    logger.debug(f"The configure context of {provider} cannot be used: {e}")
+                continue
+            if isinstance(text, str) and text.strip() and text.strip() not in found:
+                found.append(text.strip())
+    return found
