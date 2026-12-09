@@ -1,6 +1,6 @@
 [project]
 name = "aimm-configure"
-version = "0.1.2"
+version = "0.1.3"
 description = "A configure chat for AI Marketplace Monitor: edit a configuration with or without an AI"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]

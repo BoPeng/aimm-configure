@@ -46,7 +46,10 @@ from .files import (
     set_section,
 )
 from .guardrails import addresses, hide, references, variable_values
-from .plugin_tools import PluginTool, expand_references, plugin_tools, scrub
+from .plugin_tools import PluginTool, expand_references, plugin_context, plugin_tools, scrub
+
+# seconds the plugins have to say what they know about the user, before the chat starts
+CONTEXT_TIMEOUT = 10.0
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -737,6 +740,18 @@ class ConfigTools:
         names = self._referenced(args)
         result = await self._call(tool, args, confirmed)
         return dict(hide(result, variable_values(names | self._referenced(args))))
+
+    async def context(self: "ConfigTools") -> List[str]:
+        """What the installed plugins say about the user, without the secrets of the config."""
+        try:
+            texts = await asyncio.wait_for(
+                asyncio.to_thread(plugin_context, self.logger), CONTEXT_TIMEOUT
+            )
+        except asyncio.TimeoutError:
+            # a service that does not answer must not hold up the chat
+            return []
+        secrets = variable_values(self._referenced(None))
+        return [str(hide(text, secrets)) for text in texts]
 
     def _referenced(self: "ConfigTools", args: Any) -> Set[str]:
         return {
