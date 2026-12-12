@@ -15,4 +15,4 @@ shows every change as a diff and writes nothing until you say yes. The file is b
 
 ## What it provides
 
-- [Commands](commands.md): how to set it up and its options
+- [Command `aimm configure`](commands.md): which file it edits, and how it uses the AI
