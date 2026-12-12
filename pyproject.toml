@@ -1,6 +1,6 @@
 [project]
 name = "aimm-configure"
-version = "0.1.3"
+version = "0.1.4"
 description = "A configure chat for AI Marketplace Monitor: edit a configuration with or without an AI"
 readme = "README.md"
 authors = [{ name = "Bo Peng", email = "ben.bob@gmail.com" }]
@@ -21,6 +21,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/BoPeng/aimm-configure"
+Documentation = "https://ai-marketplace-monitor.readthedocs.io/en/latest/modular/aimm-configure/index.html"
 
 [project.entry-points."aimm_core.commands"]
 configure = "aimm_configure.cli:add_command"
